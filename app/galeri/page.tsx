@@ -1,8 +1,9 @@
+import { Suspense } from 'react'
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import GaleriFilter from '@/components/GaleriFilter'
-import GaleriSearch from '@/components/GaleriSearch'  // 🔥 KOMPONEN BARU
-import Pagination from '@/components/Pagination'      // 🔥 KOMPONEN BARU
+import GaleriSearch from '@/components/GaleriSearch'
+import Pagination from '@/components/Pagination'
 
 const ITEMS_PER_PAGE = 8
 
@@ -18,7 +19,7 @@ async function getProducts(category?: string, search?: string, page: number = 1)
   if (search) {
     where.name = {
       contains: search,
-      mode: 'insensitive', // Pencarian case insensitive
+      mode: 'insensitive',
     }
   }
 
@@ -44,16 +45,15 @@ export default async function GaleriPage({
 }: {
   searchParams?: Promise<{ kategori?: string; q?: string; page?: string }> | { kategori?: string; q?: string; page?: string }
 }) {
-  // Tangani Promise dan undefined dengan aman
   const params = searchParams instanceof Promise ? await searchParams : searchParams || {}
   
   const kategori = params.kategori
-  const search = params.q           // 🔥 PARAMETER PENCARIAN
+  const search = params.q
   const page = parseInt(params.page || '1')
   
   const { products, total, totalPages } = await getProducts(kategori, search, page)
-  const start = (page - 1) * ITEMS_PER_PAGE + 1
-  const end = Math.min(page * ITEMS_PER_PAGE, total)
+
+  const currentSearchString = new URLSearchParams(params as Record<string, string>).toString()
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -70,10 +70,9 @@ export default async function GaleriPage({
       </div>
 
       <div className="container mx-auto px-4 py-8">
-        {/* Client Components with Suspense */}
         <Suspense key={`search-${kategori}-${search}`} fallback={<div className="h-12 bg-gray-100 rounded-lg animate-pulse mb-8" />}>
           <div className="mb-8 max-w-md">
-            <GaleriSearch initialQuery={search || ''} />
+            <GaleriSearch />
           </div>
         </Suspense>
 
@@ -81,10 +80,9 @@ export default async function GaleriPage({
           <div className="w-24 h-10 bg-gray-100 rounded-full animate-pulse" />
           <div className="w-24 h-10 bg-gray-100 rounded-full animate-pulse" />
         </div>}>
-          <GaleriFilter initialCategory={kategori || 'all'} />
+          <GaleriFilter />
         </Suspense>
 
-        {/* Products Grid */}
         {products.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-xl">
             <p className="text-gray-500">Tidak ada produk yang ditemukan</p>
@@ -143,16 +141,21 @@ export default async function GaleriPage({
               ))}
             </div>
 
-            {/* 🔥 PAGINATION - menggunakan komponen Pagination */}
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              totalItems={total}
-              itemsPerPage={ITEMS_PER_PAGE}
-            />
+            <Suspense key={page} fallback={<div className="h-16 flex items-center justify-center">
+              <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            </div>}>
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                totalItems={total}
+                itemsPerPage={ITEMS_PER_PAGE}
+                searchString={currentSearchString}
+              />
+            </Suspense>
           </>
         )}
       </div>
     </div>
   )
 }
+
