@@ -1,23 +1,65 @@
-# Galeri Produk Implementation TODO
+# Step-by-Step: Menambahkan File SVG Icon ke Galeri Page
 
-## Status: ✅ 95% Complete (Core features already implemented)
+Project sudah siap dengan model Product di Prisma, folder `public/Icons/` berisi SVG icons, dan galeri page yang menampilkan category='Icon'.
 
-### Completed (Pre-existing):
-- [x] Product model in schema.prisma
-- [x] Full seed data (16 products) in prisma/seed.ts
-- [x] Galeri page: grid responsive, filter/search/pag via URL params, hover effects, colored tags
-- [x] Detail page: full info, download btn
-- [x] Components: GaleriFilter, GaleriSearch, Pagination (all client-side, perfect)
+## Steps:
 
-### Remaining Steps:
-1. ~~Create TODO.md~~ ✅
-2. Seed database with dummy products [ ] (ECONNREFUSED - user to run DATABASE_URL setup & pnpm tsx prisma/seed.ts)
-3. Create LoadingSkeleton component
-4. Add related products to detail page
-5. Add skeleton loading to galeri page
-6. Update README with instructions
-7. Test all features
-8. attempt_completion
+### 1. Pilih SVG Icon (sudah ada di `public/Icons/`)
+```
+Examples:
+- public/Icons/Icon_accessibility.svg
+- public/Icons/Icon_eye.svg
+- public/Icons/Icon_zoom-in.svg
+```
+Path di app: `/Icons/nama-icon.svg`
 
-**All core features complete! See README for run instructions.**
+### 2. Tambah Entry Product di Database via Prisma Studio (Recommended - No Code Edit)
+```
+npx prisma studio
+```
+- Buka http://localhost:5984
+- Table 'Product' → Add Record:
+  | Field | Value Example |
+  |-------|---------------|
+  | name | Accessibility Icon |
+  | slug | icon-accessibility (unique, lowercase-with-hyphen) |
+  | category | Icon |
+  | imageUrl | /Icons/Icon_accessibility.svg |
+  | fileUrl | /Icons/Icon_accessibility.svg (untuk download) |
+  | description | Icon aksesibilitas untuk UI/UX |
+  | price | null or 0 |
+  | tags | ['New'] |
+  | featured | true |
+  | downloads | 0 |
+
+Save → icon langsung muncul di galeri.
+
+### 3. Test
+```
+pnpm dev
+```
+Buka http://localhost:3000/galeri?kategori=Icon
+- Click icon → lihat detail page
+- Download button muncul jika fileUrl set
+
+### 4. Bulk Add Multiple Icons (Optional)
+Edit `prisma/insert-icons.sql`:
+```
+UPDATE imageUrl = '/Icons/Icon_accessibility.svg',
+fileUrl = '/Icons/Icon_accessibility.svg'
+```
+Jalankan:
+```
+npx prisma db execute --file=prisma/insert-icons.sql
+```
+
+### 5. Update Seed untuk Future Reset
+Edit `prisma/seed.ts` gunakan local paths alih-alih Unsplash.
+
+## Dependencies Check
+- ✅ Prisma schema has Product model
+- ✅ public/Icons/ exists with SVGs
+- ✅ Galeri page filters category='Icon'
+
+Next step: Run `npx prisma studio` and add your SVG product.
 
