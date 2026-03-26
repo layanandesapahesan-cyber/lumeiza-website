@@ -1,36 +1,48 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Search, X } from 'lucide-react'
-import { useDebounce } from 'use-debounce'
+import { useDebounce } from '@/lib/useDebounce'
 
 export default function GaleriSearch() {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParamsRef = useRef('')
+  
   const searchParams = useSearchParams()
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '')
-  const [debouncedSearch] = useDebounce(searchTerm, 500)
+  const debouncedSearch = useDebounce(searchTerm, 300)
 
+  // Update initial searchTerm only on mount
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString())
+    const q = searchParams.get('q') || ''
+    setSearchTerm(q)
+    searchParamsRef.current = searchParams.toString()
+  }, [])
+
+  const updateSearch = useCallback((newSearch: string) => {
+    const params = new URLSearchParams(searchParamsRef.current)
+    params.set('page', '1') // Reset page
     
-    if (debouncedSearch) {
-      params.set('q', debouncedSearch)
-      params.set('page', '1') // Reset ke halaman 1
+    if (newSearch) {
+      params.set('q', newSearch)
     } else {
       params.delete('q')
     }
     
-    router.push(`/galeri?${params.toString()}`)
-  }, [debouncedSearch, router, searchParams])
+    const queryString = params.toString()
+    router.push(`${pathname}?${queryString}`)
+    searchParamsRef.current = queryString
+  }, [router, pathname])
 
-  const clearSearch = () => {
+  useEffect(() => {
+    updateSearch(debouncedSearch)
+  }, [debouncedSearch, updateSearch])
+
+  const clearSearch = useCallback(() => {
     setSearchTerm('')
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('q')
-    params.set('page', '1')
-    router.push(`/galeri?${params.toString()}`)
-  }
+  }, [])
 
   return (
     <div className="relative">
@@ -53,3 +65,4 @@ export default function GaleriSearch() {
     </div>
   )
 }
+

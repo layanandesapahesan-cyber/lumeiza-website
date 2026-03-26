@@ -70,13 +70,19 @@ export default async function GaleriPage({
       </div>
 
       <div className="container mx-auto px-4 py-8">
-        {/* 🔥 SEARCH BAR - menggunakan komponen GaleriSearch */}
-        <div className="mb-8 max-w-md">
-          <GaleriSearch />
-        </div>
+        {/* Client Components with Suspense */}
+        <Suspense key={`search-${kategori}-${search}`} fallback={<div className="h-12 bg-gray-100 rounded-lg animate-pulse mb-8" />}>
+          <div className="mb-8 max-w-md">
+            <GaleriSearch initialQuery={search || ''} />
+          </div>
+        </Suspense>
 
-        {/* Filter Kategori */}
-        <GaleriFilter />
+        <Suspense key={`filter-${kategori}`} fallback={<div className="h-12 flex gap-2 mb-8">
+          <div className="w-24 h-10 bg-gray-100 rounded-full animate-pulse" />
+          <div className="w-24 h-10 bg-gray-100 rounded-full animate-pulse" />
+        </div>}>
+          <GaleriFilter initialCategory={kategori || 'all'} />
+        </Suspense>
 
         {/* Products Grid */}
         {products.length === 0 ? (
