@@ -1,6 +1,7 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useCallback, useMemo } from 'react'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Grid3x3, Image, FileText, Sparkles, LayoutGrid } from 'lucide-react'
 
 const categories = [
@@ -9,15 +10,25 @@ const categories = [
   { name: 'Ilustrasi', value: 'Ilustrasi', icon: Image },
   { name: 'Template', value: 'Template', icon: FileText },
   { name: 'Lottie', value: 'Lottie', icon: Sparkles },
-]
+] as const
 
-export default function GaleriFilter() {
+interface Props {
+  initialCategory?: string
+}
+
+export default function GaleriFilter({ initialCategory = 'all' }: Props) {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const currentCategory = searchParams.get('kategori') || 'all'
+  const pathname = usePathname()
+  const searchParamsRef = useRef('')
 
-  const handleFilter = (categoryValue: string) => {
-    const params = new URLSearchParams(searchParams.toString())
+  // Stable searchParams ref update
+  useEffect(() => {
+    searchParamsRef.current = useSearchParams().toString()
+  }, [])
+
+  const handleFilter = useCallback((categoryValue: string) => {
+    const params = new URLSearchParams(searchParamsRef.current)
+    params.delete('page')
     
     if (categoryValue === 'all') {
       params.delete('kategori')
@@ -25,9 +36,12 @@ export default function GaleriFilter() {
       params.set('kategori', categoryValue)
     }
     
-    params.delete('page')
-    router.push(`/galeri?${params.toString()}`)
-  }
+    const queryString = params.toString()
+    router.push(`${pathname}?${queryString}`)
+    searchParamsRef.current = queryString
+  }, [router, pathname])
+
+  const currentCategory = initialCategory || 'all'
 
   return (
     <div className="flex flex-wrap gap-2 mb-8">
@@ -50,3 +64,4 @@ export default function GaleriFilter() {
     </div>
   )
 }
+
